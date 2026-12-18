@@ -1,0 +1,18 @@
+{
+  "name": "TerminalRide — UK Chauffeur & Airport Transfers",
+  "short_name": "TerminalRide",
+  "description": "Book fixed-price airport transfers, local rides, MPVs, and executive chauffeurs across the UK.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F1B2D",
+  "theme_color": "#0F1B2D",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

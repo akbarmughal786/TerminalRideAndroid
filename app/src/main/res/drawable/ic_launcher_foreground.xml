@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Clean white rounded crest badge -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M26,18h56a12,12 0 0 1 12,12v48a12,12 0 0 1 -12,12h-56a12,12 0 0 1 -12,-12v-48a12,12 0 0 1 12,-12z" />
+    <!-- Outer Navy & Steel Blue circular swoosh arc (matching website logo, no airplane) -->
+    <path
+        android:fillColor="#0F1B2D"
+        android:pathData="M54,25A27,27 0 1,0 78,67L74,65A23,23 0 1,1 54,29Z" />
+    <path
+        android:fillColor="#3E8ED0"
+        android:pathData="M54,29A23,23 0 0,1 76,47L72,48A19,19 0 0,0 54,33Z" />
+    <!-- Modern curved terminal canopy & control tower -->
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M45,36h6v3h-1v11h-4v-11h-1z" />
+    <path
+        android:fillColor="#3E8ED0"
+        android:pathData="M41,40h14l-2,-4h-10z" />
+    <path
+        android:fillColor="#167C74"
+        android:pathData="M50,48Q64,40 76,48L76,51Q64,44 50,51Z" />
+    <!-- Executive luxury sedan silhouette -->
+    <path
+        android:fillColor="#0F1B2D"
+        android:pathData="M28,59L33,57L41,50L61,50L71,56L79,58L80,64L27,64Z" />
+    <!-- Cabin glass highlight -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M42,52L59,52L67,56L36,56Z" />
+    <!-- Amber headlight accent -->
+    <path
+        android:fillColor="#FFB020"
+        android:pathData="M75,59h4v2h-4z" />
+    <!-- Alloy wheels -->
+    <path
+        android:fillColor="#0F1B2D"
+        android:pathData="M38,64m-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0" />
+    <path
+        android:fillColor="#FFB020"
+        android:pathData="M38,64m-2.2,0a2.2,2.2 0 1,0 4.4,0a2.2,2.2 0 1,0 -4.4,0" />
+    <path
+        android:fillColor="#0F1B2D"
+        android:pathData="M69,64m-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0" />
+    <path
+        android:fillColor="#FFB020"
+        android:pathData="M69,64m-2.2,0a2.2,2.2 0 1,0 4.4,0a2.2,2.2 0 1,0 -4.4,0" />
+    <!-- Amber underline bar -->
+    <path
+        android:fillColor="#FFB020"
+        android:pathData="M34,76h40v3h-40z" />
+</vector>

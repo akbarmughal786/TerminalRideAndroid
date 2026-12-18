@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F1B2D" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <title>TerminalRide UK — Android App Simulator</title>
+  <style>
+    :root {
+      --ink: #0F1B2D;
+      --ink-soft: #16263D;
+      --line-ink: #2A3B54;
+      --sky: #3E8ED0;
+      --paper: #EFF1EC;
+      --raised: #FFFFFF;
+      --line: #D9DCD5;
+      --amber: #FFB020;
+      --amber-dim: #B87F13;
+      --teal: #167C74;
+      --teal-soft: #E3F1EF;
+      --text: #14202E;
+      --muted: #5B6472;
+      --wa: #25D366;
+      --danger: #D32F2F;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #172A45 0%, #080F1A 75%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px 12px; color: #F3F5F4;
+    }
+    .sim-banner {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+      background: rgba(22, 38, 61, 0.85); border: 1px solid var(--line-ink);
+      padding: 7px 14px; border-radius: 999px; font-size: 12px; color: #CBD5E1;
+      backdrop-filter: blur(8px);
+    }
+    .sim-banner b { color: var(--amber); }
+
+    /* Pixel / Android Flagship Frame */
+    .device {
+      width: 100%; max-width: 408px; height: 830px;
+      background: var(--paper); color: var(--text);
+      border-radius: 42px; border: 10px solid #1E293B;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.08);
+      overflow: hidden; display: flex; flex-direction: column; position: relative;
+    }
+    @media (max-width: 460px) {
+      body { padding: 0; }
+      .sim-banner { display: none; }
+      .device { max-width: 100%; height: 100vh; border-radius: 0; border: none; }
+    }
+
+    /* Android Status Bar + App Top Bar */
+    .status-bar {
+      background: var(--ink); color: #CBD5E1; font-size: 11px; font-weight: 600;
+      padding: 8px 20px 4px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .topbar {
+      background: var(--ink); padding: 8px 16px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(42,59,84,0.6);
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .icon-btn-back {
+      width: 36px; height: 36px; border-radius: 50%; background: var(--ink-soft);
+      border: 1px solid var(--line-ink); color: #fff; display: grid; place-items: center; cursor: pointer;
+    }
+    .wordmark { font-size: 16px; font-weight: 900; letter-spacing: 0.7px; color: #F3F5F4; line-height: 1.1; }
+    .wordmark span { color: var(--sky); }
+    .sub-status { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: #94A3B8; letter-spacing: 0.5px; margin-top: 2px; }
+    .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--wa); box-shadow: 0 0 6px var(--wa); }
+    .sched-pill {
+      background: var(--ink-soft); border: 1px solid var(--line-ink); color: #F3F5F4;
+      padding: 6px 11px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; gap: 5px; cursor: pointer; transition: 0.15s;
+    }
+    .sched-pill:hover { border-color: var(--amber); }
+
+    /* Main Scroll Viewport */
+    .viewport { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; background: var(--paper); }
+    .viewport::-webkit-scrollbar { width: 4px; }
+    .viewport::-webkit-scrollbar-thumb { background: rgba(15,27,45,0.2); border-radius: 4px; }
+
+    /* Map Hero */
+    .map-hero {
+      position: relative; height: 192px; background: #0B1523; overflow: hidden;
+    }
+    .map-telemetry {
+      position: absolute; top: 12px; left: 14px;
+      background: rgba(15,27,45,0.92); border: 1px solid var(--line-ink);
+      padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #F3F5F4;
+      display: flex; align-items: center; gap: 6px; backdrop-filter: blur(4px);
+    }
+    .map-telemetry b { color: var(--amber); }
+    .map-tag {
+      position: absolute; background: rgba(15,27,45,0.9); color: #fff;
+      font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+      white-space: nowrap; max-width: 145px; overflow: hidden; text-overflow: ellipsis;
+    }
+    .map-tag.start { left: 14px; bottom: 34px; border: 1px solid rgba(22,124,116,0.8); }
+    .map-tag.end { right: 14px; top: 44px; border: 1px solid rgba(255,176,32,0.8); color: var(--amber); }
+
+    /* Bottom Sheet Overlap */
+    .sheet {
+      margin-top: -22px; position: relative; z-index: 2;
+      background: var(--paper); border-radius: 24px 24px 0 0;
+      padding: 10px 15px 96px; display: flex; flex-direction: column; gap: 13px;
+    }
+    .sheet-handle { width: 38px; height: 4px; border-radius: 99px; background: #CBD0C8; margin: 0 auto 2px; }
+
+    /* Gate Pills */
+    .gate-strip { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .gate-strip::-webkit-scrollbar { display: none; }
+    .gate-pill {
+      flex-shrink: 0; display: flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 999px; background: var(--raised);
+      border: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--text);
+      cursor: pointer; transition: 0.15s;
+    }
+    .gate-pill .g-code { font-size: 10px; font-weight: 900; color: var(--teal); }
+    .gate-pill.active { background: var(--ink); border-color: var(--amber); color: #fff; }
+    .gate-pill.active .g-code { color: var(--amber); }
+
+    /* Uber/Careem Timeline Location Card */
+    .route-card {
+      background: var(--raised); border: 1px solid var(--line); border-radius: 16px;
+      padding: 13px; box-shadow: 0 3px 12px rgba(15,27,45,0.04);
+    }
+    .timeline-wrap { display: flex; align-items: center; gap: 11px; }
+    .tl-rail { display: flex; flex-direction: column; align-items: center; width: 12px; }
+    .tl-dot-start { width: 10px; height: 10px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 3px var(--teal-soft); }
+    .tl-line { width: 2px; height: 32px; background: var(--line); margin: 3px 0; }
+    .tl-line.tall { height: 68px; }
+    .tl-dot-end { width: 10px; height: 10px; border-radius: 2px; background: var(--amber); }
+    .tl-inputs { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .tl-field label { display: block; font-size: 9px; font-weight: 800; letter-spacing: 0.8px; color: var(--muted); }
+    .tl-field input {
+      width: 100%; border: none; outline: none; background: transparent;
+      font-size: 13.5px; font-weight: 600; color: var(--text); padding: 2px 0;
+    }
+    .tl-divider { height: 1px; background: #ECEEE9; margin: 7px 0; }
+    .tl-actions { display: flex; flex-direction: column; gap: 7px; }
+    .circle-btn {
+      width: 33px; height: 33px; border-radius: 50%; border: 1px solid var(--line);
+      background: var(--paper); color: var(--ink); display: grid; place-items: center;
+      cursor: pointer; transition: 0.15s;
+    }
+    .circle-btn:hover { border-color: var(--ink); }
+    .circle-btn.active { background: var(--teal-soft); border-color: var(--teal); color: var(--teal); }
+
+    .hub-strip { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding-bottom: 2px; scrollbar-width: none; }
+    .hub-strip::-webkit-scrollbar { display: none; }
+    .hub-chip {
+      flex-shrink: 0; display: flex; align-items: center; gap: 4px;
+      background: var(--paper); border: 1px solid var(--line); border-radius: 999px;
+      padding: 4px 10px; font-size: 11px; font-weight: 600; color: var(--text); cursor: pointer;
+    }
+    .hub-chip:hover { border-color: var(--teal); }
+
+    .sched-drawer {
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid #ECEEE9;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .std-input-group label { display: block; font-size: 10px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+    .std-input {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px;
+      font-size: 13px; font-weight: 500; color: var(--text); background: #fff; outline: none;
+    }
+    .std-input:focus { border-color: var(--ink); }
+
+    /* Section Header */
+    .sec-head { display: flex; justify-content: space-between; align-items: center; }
+    .sec-label { font-size: 11px; font-weight: 800; letter-spacing: 0.8px; color: var(--muted); text-transform: uppercase; }
+    .sec-link { font-size: 12px; font-weight: 700; color: var(--teal); cursor: pointer; }
+
+    /* 4 Vehicle Cards */
+    .v-list { display: flex; flex-direction: column; gap: 9px; }
+    .v-card {
+      display: flex; align-items: center; gap: 11px;
+      background: var(--raised); border: 1.5px solid var(--line); border-radius: 14px;
+      padding: 10px 12px; cursor: pointer; transition: 0.15s;
+    }
+    .v-card.selected {
+      background: #FFFCF4; border: 2px solid var(--ink);
+      box-shadow: 0 6px 16px rgba(15,27,45,0.08);
+    }
+    .v-thumb {
+      width: 74px; height: 44px; border-radius: 10px; background: var(--paper);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .v-card.selected .v-thumb { background: #F3EFE2; }
+    .v-info { flex: 1; min-width: 0; }
+    .v-title-row { display: flex; align-items: center; gap: 6px; }
+    .v-name { font-size: 14.5px; font-weight: 800; color: var(--text); }
+    .eta-badge {
+      font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px;
+      background: var(--teal-soft); color: var(--teal);
+    }
+    .eta-badge.vip { background: var(--ink); color: var(--amber); }
+    .v-specs { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+    .v-desc { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .v-fare-col { text-align: right; flex-shrink: 0; }
+    .v-fare { font-size: 18px; font-weight: 900; color: var(--ink); line-height: 1.1; }
+    .v-fixed { font-size: 10px; font-weight: 700; color: var(--teal); }
+
+    /* Sticky Checkout Bar */
+    .sticky-bar {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+      border-top: 1px solid var(--line); padding: 11px 15px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      box-shadow: 0 -8px 24px rgba(15,27,45,0.08);
+    }
+    .pay-meta small { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .pay-meta strong { font-size: 13px; font-weight: 800; color: var(--text); }
+    .cta-primary {
+      flex: 1; background: var(--ink); color: var(--amber); border: none;
+      padding: 13px 16px; border-radius: 12px; font-size: 13.5px; font-weight: 800;
+      cursor: pointer; transition: 0.15s; text-align: center;
+    }
+    .cta-primary.amber { background: var(--amber); color: var(--ink); }
+    .cta-primary:hover { filter: brightness(1.06); }
+
+    /* Cards for Book / Fleet / Trips / Support */
+    .page-pad { padding: 15px; display: flex; flex-direction: column; gap: 13px; }
+    .surface-card { background: var(--raised); border: 1px solid var(--line); border-radius: 16px; padding: 15px; }
+    .dark-ticket { background: var(--ink); border: 1px solid var(--line-ink); border-radius: 16px; padding: 15px; color: #F3F5F4; }
+
+    /* Modern Pill Counter */
+    .counter-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+    .counter-pill {
+      display: flex; align-items: center; gap: 12px; background: var(--paper);
+      border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px;
+    }
+    .cnt-btn {
+      width: 27px; height: 27px; border-radius: 50%; border: none;
+      background: #fff; color: var(--ink); font-weight: 800; font-size: 15px;
+      cursor: pointer; display: grid; place-items: center;
+    }
+    .cnt-btn.plus { background: var(--ink); color: var(--amber); }
+
+    /* Switch */
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+    .switch {
+      width: 42px; height: 24px; border-radius: 99px; background: #CBD0C8;
+      position: relative; cursor: pointer; transition: 0.2s; flex-shrink: 0;
+    }
+    .switch.on { background: var(--teal); }
+    .switch::after {
+      content: ''; position: absolute; top: 3px; left: 3px;
+      width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: 0.2s;
+    }
+    .switch.on::after { left: 21px; }
+
+    /* Live Tracking Stepper & UK Plate */
+    .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+    .step-bar { height: 5px; border-radius: 99px; background: var(--line); margin-bottom: 4px; }
+    .step-item.done .step-bar { background: var(--teal); }
+    .step-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-align: center; }
+    .step-item.done .step-lbl { color: var(--teal); font-weight: 800; }
+    .uk-plate {
+      background: var(--amber); color: var(--ink); font-weight: 900; font-size: 11.5px;
+      letter-spacing: 0.9px; padding: 4px 8px; border-radius: 4px; border: 1px solid #C8880A;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      background: var(--ink); border-top: 1px solid var(--line-ink);
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 6px 10px; z-index: 20;
+    }
+    .nav-item {
+      background: none; border: none; color: #94A3B8; padding: 5px 0;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 700; cursor: pointer; position: relative;
+    }
+    .nav-icon-pill {
+      padding: 4px 16px; border-radius: 999px; display: grid; place-items: center; transition: 0.15s;
+    }
+    .nav-item.active { color: var(--amber); }
+    .nav-item.active .nav-icon-pill { background: var(--amber); color: var(--ink); }
+    .nav-badge {
+      position: absolute; top: 2px; right: 24%; background: var(--amber); color: var(--ink);
+      font-size: 9px; font-weight: 900; width: 15px; height: 15px; border-radius: 50%;
+      display: grid; place-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="sim-banner">
+    <span><b>TerminalRide UK</b> · Flagship Android App Simulator (4-Class Executive Fleet)</span>
+  </div>
+
+  <div class="device">
+    <div class="status-bar">
+      <span>22:45</span>
+      <span style="letter-spacing:1px;font-size:10px">5G · GPS · 100%</span>
+    </div>
+
+    <div class="topbar" id="topbar"></div>
+
+    <div class="viewport" id="viewport"></div>
+
+    <div id="sticky-slot"></div>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" id="nav-home" onclick="navigate('home')">
+        <div class="nav-icon-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        </div>
+        <span>Ride</span>
+      </button>
+      <button class="nav-item" id="nav-fleet" onclick="navigate('fleet')">
+        <div class="nav-icon-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 17h14v-5l-2-5H7l-2 5v5Z"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>
+        </div>
+        <span>Fleet</span>
+      </button>
+      <button class="nav-item" id="nav-trips" onclick="navigate('trips')">
+        <div class="nav-icon-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16l4-2 4 2 4-2 4 2V8z"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="13" y2="14"/></svg>
+        </div>
+        <span>Trips</span>
+        <span class="nav-badge" id="trips-badge" style="display:none">0</span>
+      </button>
+      <button class="nav-item" id="nav-support" onclick="navigate('support')">
+        <div class="nav-icon-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+        </div>
+        <span>Support</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // Flat-color vector TerminalRide crest logo matching website badge (circular swoosh + terminal dome + tower + executive saloon, NO airplane)
+    function logoSvg(size = 38) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="TerminalRide Crest">
+        <rect width="64" height="64" rx="15" fill="#FFFFFF"/>
+        <path d="M47 47 A21 21 0 1 1 32 11" fill="none" stroke="#0F1B2D" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M32 13 A19 19 0 0 1 50 28" fill="none" stroke="#3E8ED0" stroke-width="3.4" stroke-linecap="round"/>
+        <rect x="26" y="18" width="5" height="12" fill="#94A3B8"/>
+        <rect x="24" y="16" width="9" height="3" rx="1" fill="#3E8ED0"/>
+        <path d="M29 29 Q41 21 51 29 L51 31.5 Q41 24.5 29 31.5 Z" fill="#167C74"/>
+        <path d="M11 38 L16 35.5 L24 30 L40 30 L48 35 L54 37 L55 42.5 L10 42.5 Z" fill="#0F1B2D"/>
+        <path d="M24.5 31.5 L39 31.5 L45 35 L19.5 35 Z" fill="#E2E8F0"/>
+        <rect x="51" y="38" width="3.2" height="2" rx="0.8" fill="#FFB020"/>
+        <circle cx="20.5" cy="42.5" r="5" fill="#0F1B2D"/><circle cx="20.5" cy="42.5" r="2.2" fill="#FFB020"/>
+        <circle cx="45.5" cy="42.5" r="5" fill="#0F1B2D"/><circle cx="45.5" cy="42.5" r="2.2" fill="#FFB020"/>
+        <rect x="18" y="51" width="28" height="2.4" rx="1.2" fill="#FFB020"/>
+      </svg>`;
+    }
+
+    // 4 Distinct Custom Side-Profile Vehicle Vector Illustrations
+    function carSvg(id, w = 68, h = 38) {
+      if (id === 'estate') {
+        return `<svg width="${w}" height="${h}" viewBox="0 0 120 60">
+          <ellipse cx="60" cy="51" rx="48" ry="4" fill="rgba(15,27,45,0.14)"/>
+          <line x1="28" y1="16" x2="78" y2="16" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M10 38 L14 26 L28 18 L79 18 L95 28 L110 32 L111 43 L9 43 Z" fill="#15384B"/>
+          <path d="M19 28 L30 20.5 L77 20.5 L91 28 Z" fill="#D9E6F2"/>
+          <line x1="18" y1="34" x2="102" y2="35" stroke="#3E8ED0" stroke-width="1.6"/>
+          <rect x="105" y="33" width="5" height="3.5" rx="1" fill="#FFB020"/>
+          <circle cx="28" cy="43" r="8.5" fill="#0F172A"/><circle cx="28" cy="43" r="4.6" fill="#CBD5E1"/><circle cx="28" cy="43" r="2" fill="#3E8ED0"/>
+          <circle cx="91" cy="43" r="8.5" fill="#0F172A"/><circle cx="91" cy="43" r="4.6" fill="#CBD5E1"/><circle cx="91" cy="43" r="2" fill="#3E8ED0"/>
+        </svg>`;
+      }
+      if (id === 'van') {
+        return `<svg width="${w}" height="${h}" viewBox="0 0 120 60">
+          <ellipse cx="60" cy="51" rx="50" ry="4" fill="rgba(15,27,45,0.14)"/>
+          <path d="M9 42 L11 16 L82 16 L99 28 L111 33 L111 43 L9 43 Z" fill="#1D2B3E"/>
+          <path d="M15 28 L16.5 19 L80 19 L95 28 Z" fill="#D9E6F2"/>
+          <line x1="46" y1="19" x2="46" y2="41" stroke="#0F172A" stroke-width="1.5"/>
+          <line x1="15" y1="34" x2="103" y2="35" stroke="#3E8ED0" stroke-width="1.6"/>
+          <rect x="106" y="34" width="4.5" height="3.5" rx="1" fill="#FFB020"/>
+          <circle cx="27" cy="43" r="8.5" fill="#0F172A"/><circle cx="27" cy="43" r="4.6" fill="#CBD5E1"/><circle cx="27" cy="43" r="2" fill="#3E8ED0"/>
+          <circle cx="92" cy="43" r="8.5" fill="#0F172A"/><circle cx="92" cy="43" r="4.6" fill="#CBD5E1"/><circle cx="92" cy="43" r="2" fill="#3E8ED0"/>
+        </svg>`;
+      }
+      if (id === 'executive') {
+        return `<svg width="${w}" height="${h}" viewBox="0 0 120 60">
+          <ellipse cx="60" cy="51" rx="50" ry="4" fill="rgba(15,27,45,0.16)"/>
+          <path d="M7 39 L17 33 L36 20 L74 20 L92 30 L112 34 L113 43 L7 43 Z" fill="#0B1320"/>
+          <path d="M38 22.5 L72 22.5 L87 30 L27 30 Z" fill="#334155"/>
+          <line x1="18" y1="35" x2="104" y2="35.5" stroke="#FFB020" stroke-width="1.8"/>
+          <rect x="107" y="34.5" width="5" height="3" rx="1" fill="#FFB020"/>
+          <circle cx="28" cy="43" r="8.5" fill="#0F172A"/><circle cx="28" cy="43" r="4.8" fill="#E2E8F0"/><circle cx="28" cy="43" r="2.2" fill="#FFB020"/>
+          <circle cx="92" cy="43" r="8.5" fill="#0F172A"/><circle cx="92" cy="43" r="4.8" fill="#E2E8F0"/><circle cx="92" cy="43" r="2.2" fill="#FFB020"/>
+        </svg>`;
+      }
+      return `<svg width="${w}" height="${h}" viewBox="0 0 120 60">
+        <ellipse cx="60" cy="51" rx="47" ry="4" fill="rgba(15,27,45,0.14)"/>
+        <path d="M10 39 L19 32 L36 21 L72 21 L88 30.5 L109 34 L110 43 L10 43 Z" fill="#1E324A"/>
+        <path d="M38 23.5 L70 23.5 L84 30.5 L28 30.5 Z" fill="#D9E6F2"/>
+        <line x1="19" y1="35" x2="101" y2="35.5" stroke="#3E8ED0" stroke-width="1.5"/>
+        <rect x="104" y="34.5" width="5" height="3" rx="1" fill="#FFB020"/>
+        <circle cx="29" cy="43" r="8.5" fill="#0F172A"/><circle cx="29" cy="43" r="4.6" fill="#CBD5E1"/><circle cx="29" cy="43" r="2" fill="#3E8ED0"/>
+        <circle cx="90" cy="43" r="8.5" fill="#0F172A"/><circle cx="90" cy="43" r="4.6" fill="#CBD5E1"/><circle cx="90" cy="43" r="2" fill="#3E8ED0"/>
+      </svg>`;
+    }
+
+    const gates = [
+      { code: 'A1', title: 'Airport Transfers', short: 'Airport' },
+      { code: 'A2', title: 'Local Journeys', short: 'Local' },
+      { code: 'A3', title: 'Long Distance', short: 'Intercity' },
+      { code: 'A4', title: 'Weddings & Events', short: 'Events' },
+      { code: 'A5', title: 'Corporate Travel', short: 'Corporate' }
+    ];
+
+    const fleet = [
+      { id: 'sedan', name: 'Sedan', badge: 'Everyday Comfort', eta: 4, maxP: 4, maxL: 2, maxC: 2, mult: 1.0, base: 28,
+        cap: 'Up to 4 passengers · 2 large bags',
+        short: 'Efficient, comfortable saloon for local trips & airport runs.',
+        desc: 'Our everyday ride — efficient and comfortable, ideal for local trips, station runs, and quick airport transfers.',
+        feats: ['Air conditioning', 'Phone charging points', 'Bottled water on request'] },
+      { id: 'estate', name: 'Estate / SUV', badge: 'Extra Boot Space', eta: 6, maxP: 4, maxL: 4, maxC: 4, mult: 1.25, base: 36,
+        cap: 'Up to 4 passengers · 4 large bags',
+        short: 'Extended luggage room for airport transfers & family trips.',
+        desc: 'Extra boot space for airport transfers, family trips, and journeys where luggage needs room to breathe.',
+        feats: ['Extended luggage capacity', 'Child seat available on request', 'Air conditioning'] },
+      { id: 'van', name: 'MPV', badge: 'Group 8-Seater', eta: 8, maxP: 8, maxL: 8, maxC: 8, mult: 1.55, base: 48,
+        cap: 'Up to 8 passengers · Group luggage',
+        short: 'Spacious 8-seat MPV so groups & luggage travel together.',
+        desc: 'Ideal for groups, airport transfers, and events where everyone needs to travel together, in one vehicle.',
+        feats: ['Seats up to 8', 'Ample luggage space', 'Ideal for events & group travel'] },
+      { id: 'executive', name: 'Executive', badge: 'VIP Chauffeur', eta: 5, maxP: 4, maxL: 3, maxC: 3, mult: 1.75, base: 58,
+        cap: 'Up to 4 passengers · Premium interior',
+        short: 'First-class executive saloon with Wi-Fi & Meet & Greet.',
+        desc: 'A premium ride for corporate travel, client pickups, and occasions where first impressions matter.',
+        feats: ['Premium interior & upholstery', 'Complimentary water & wifi', 'Meet & greet service'] }
+    ];
+
+    const usps = [
+      ['01', 'Fixed, Transparent Pricing', 'Know your fare before travel; no hidden charges at drop-off.'],
+      ['02', 'Licensed & Fully Insured', 'Background-checked licensed drivers & inspected vehicles.'],
+      ['03', '24/7 Availability', 'Dispatch never closes — day or night, 7 days a week.'],
+      ['04', 'Flight Monitoring', 'Automatic pickup adjustments for delayed flights.'],
+      ['05', 'Modern 4-Class Fleet', 'Sedan, Estate/SUV, 8-Seat MPV, and VIP Executive.'],
+      ['06', 'Privacy & Security', 'Personal details protected; no payment card details stored.']
+    ];
+
+    const faqs = [
+      { q: 'How far in advance should I book?', a: 'We recommend at least 2 hours for local trips and 24 hours for airport transfers. Urgent on-demand pickups can also be dispatched 24/7.' },
+      { q: 'Can I cancel or change my booking?', a: 'Yes. Free cancellation up to 1 hour before pickup. Within 1 hour a 50% charge may apply; no-shows after a 15-minute grace period are charged full fare.' },
+      { q: 'Do you monitor flight delays?', a: 'Yes! Add your flight number during booking and our dispatch team automatically adjusts your chauffeur pickup time if your flight is delayed.' },
+      { q: 'How do I pay for my ride?', a: 'Pay directly upon completion of your journey (cash or major credit/debit cards). No card details are stored.' }
+    ];
+
+    const hubs = [
+      'Newcastle Airport (NCL)', 'Newcastle Central Station', 'Quayside, Newcastle',
+      'Manchester Airport (MAN)', 'Manchester Piccadilly', 'Edinburgh Airport (EDI)'
+    ];
+
+    const state = {
+      tab: 'home', gateIdx: 0, vehicleIdx: 0,
+      pickup: 'Newcastle City Centre', dropoff: 'Newcastle Airport (NCL)',
+      showStop: false, extraStop: '',
+      isScheduled: false, date: '2026-12-19', time: '14:30',
+      name: '', phone: '', email: '', pax: 2, largeBags: 1, cabinBags: 1,
+      flight: '', meetGreet: true, childSeat: false, notes: '',
+      err: '', openFaq: 0, policyTab: 0, enquirySent: '',
+      eqName: '', eqEmail: '', eqSubj: 'Booking enquiry', eqMsg: '',
+      trips: []
+    };
+
+    function calcMetrics(v = fleet[state.vehicleIdx]) {
+      const txt = (state.pickup + ' ' + state.dropoff).toLowerCase();
+      let miles = 8.4;
+      if (txt.includes('london')) miles = 276.0;
+      else if (txt.includes('manchester')) miles = 136.0;
+      else if (txt.includes('edinburgh')) miles = 118.0;
+      else if (txt.includes('airport')) miles = 7.8;
+      else miles = 8.4 + ((state.pickup.length + state.dropoff.length) % 7) * 0.8;
+      if (state.showStop && state.extraStop.trim()) miles += 5.5;
+      miles = Math.round(miles * 10) / 10;
+      const mph = miles > 40 ? 52 : 24;
+      const mins = Math.max(12, Math.round((miles / mph) * 60));
+      const fare = Math.max(v.base, Math.round((13.5 + miles * 1.85) * v.mult));
+      return { miles, mins, fare };
+    }
+
+    function selectVehicle(idx) {
+      state.vehicleIdx = idx;
+      const v = fleet[idx];
+      if (state.pax > v.maxP) state.pax = v.maxP;
+      if (state.largeBags > v.maxL) state.largeBags = v.maxL;
+      if (state.cabinBags > v.maxC) state.cabinBags = v.maxC;
+      render();
+    }
+
+    function navigate(tab) {
+      state.tab = tab;
+      state.err = '';
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      const activeId = tab === 'book' ? 'nav-home' : 'nav-' + tab;
+      const el = document.getElementById(activeId);
+      if (el) el.classList.add('active');
+      document.getElementById('viewport').scrollTop = 0;
+      render();
+    }
+
+    function swapRoute() {
+      const t = state.pickup; state.pickup = state.dropoff; state.dropoff = t;
+      render();
+    }
+
+    function confirmBooking() {
+      if (!state.name.trim()) { state.err = 'Please enter lead passenger full name.'; render(); return; }
+      if (!state.phone.trim()) { state.err = 'Please enter a contact mobile number.'; render(); return; }
+      if (!state.email.includes('@')) { state.err = 'Please enter a valid email for confirmation.'; render(); return; }
+      const v = fleet[state.vehicleIdx];
+      const m = calcMetrics(v);
+      const drivers = [
+        ['David Henderson', 'NE26 TRR'], ['James Robson', 'NK25 EXE'],
+        ['Tariq Mahmood', 'NL74 VIP'], ['Callum Stewart', 'NE73 TRD']
+      ];
+      const [driver, plate] = drivers[state.trips.length % drivers.length];
+      state.trips.unshift({
+        id: 'TR-' + Math.random().toString(36).substring(2, 7).toUpperCase(),
+        gate: gates[state.gateIdx].title,
+        vehicle: v,
+        pickup: state.pickup || 'Newcastle City Centre',
+        dropoff: state.dropoff || 'Newcastle Airport (NCL)',
+        stop: state.showStop ? state.extraStop.trim() : '',
+        when: state.isScheduled ? `${state.date} · ${state.time}` : `Instant Dispatch (~${v.eta} min)`,
+        pax: state.pax, largeBags: state.largeBags, cabinBags: state.cabinBags,
+        flight: state.flight.trim().toUpperCase(),
+        fare: m.fare, miles: m.miles, mins: m.mins,
+        driver, plate, step: 0, cancelled: false
+      });
+      navigate('trips');
+    }
+
+    function updateTripsBadge() {
+      const badge = document.getElementById('trips-badge');
+      const active = state.trips.filter(t => !t.cancelled && t.step < 3).length;
+      badge.style.display = active > 0 ? 'grid' : 'none';
+      badge.textContent = active;
+    }
+
+    function renderTopBar() {
+      const tb = document.getElementById('topbar');
+      const subtitles = {
+        home: '24/7 EXECUTIVE DISPATCH · UK',
+        book: 'CONFIRM CHAUFFEUR · GATE ' + gates[state.gateIdx].code,
+        fleet: '4-CLASS CHAUFFEUR FLEET · UK',
+        trips: 'LIVE CHAUFFEUR TRACKING',
+        support: '24/7 CONCIERGE & SUPPORT'
+      };
+      const leftControl = state.tab === 'book'
+        ? `<button class="icon-btn-back" onclick="navigate('home')" title="Back">
+             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+           </button>`
+        : logoSvg(38);
+
+      const rightControl = state.tab === 'home'
+        ? `<div class="sched-pill" onclick="state.isScheduled=!state.isScheduled;render()">
+             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#FFB020" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+             <span>${state.isScheduled ? state.time : 'Ride Now'}</span>
+           </div>`
+        : `<div class="sched-pill" style="cursor:default">
+             <span style="color:var(--amber)">★</span><span>5.0 UK</span>
+           </div>`;
+
+      tb.innerHTML = `
+        <div class="brand-row">
+          ${leftControl}
+          <div>
+            <div class="wordmark">TERMINAL<span>RIDE</span></div>
+            <div class="sub-status"><span class="pulse"></span><span>${subtitles[state.tab]}</span></div>
+          </div>
+        </div>
+        ${rightControl}
+      `;
+    }
+
+    function mapHeroHtml(m) {
+      const hasStop = state.showStop && state.extraStop.trim();
+      return `
+        <div class="map-hero">
+          <svg width="100%" height="100%" viewBox="0 0 400 192" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="routeGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#167C74"/><stop offset="100%" stop-color="#FFB020"/>
+              </linearGradient>
+            </defs>
+            <!-- River Tyne -->
+            <path d="M0 150 C 120 118, 260 170, 400 132" fill="none" stroke="#070E18" stroke-width="26"/>
+            <!-- Street Grid -->
+            <g stroke="#182940" stroke-width="1.4">
+              <line x1="0" y1="35" x2="400" y2="48"/><line x1="0" y1="82" x2="400" y2="70"/>
+              <line x1="0" y1="120" x2="400" y2="136"/><line x1="75" y1="0" x2="55" y2="192"/>
+              <line x1="165" y1="0" x2="185" y2="192"/><line x1="265" y1="0" x2="245" y2="192"/>
+              <line x1="345" y1="0" x2="360" y2="192"/>
+            </g>
+            <!-- A1 Arterial Road -->
+            <path d="M30 192 Q 150 92 370 20" fill="none" stroke="#223856" stroke-width="5"/>
+            <!-- Glowing Route Curve -->
+            <path d="M64 130 C 138 122, 185 45, 332 68" fill="none" stroke="rgba(255,176,32,0.22)" stroke-width="14" stroke-linecap="round"/>
+            <path d="M64 130 C 138 122, 185 45, 332 68" fill="none" stroke="url(#routeGrad)" stroke-width="5" stroke-linecap="round"/>
+            <!-- Nearby Chauffeur Beacons -->
+            <circle cx="112" cy="96" r="9" fill="rgba(255,255,255,0.14)"/><circle cx="112" cy="96" r="3.5" fill="#FFB020"/>
+            <circle cx="248" cy="108" r="9" fill="rgba(255,255,255,0.14)"/><circle cx="248" cy="108" r="3.5" fill="#FFB020"/>
+            <!-- Pickup Beacon -->
+            <circle cx="64" cy="130" r="14" fill="rgba(22,124,116,0.28)"/>
+            <circle cx="64" cy="130" r="7.5" fill="#167C74"/><circle cx="64" cy="130" r="3.2" fill="#FFFFFF"/>
+            ${hasStop ? `<circle cx="198" cy="74" r="6" fill="#FFFFFF"/><circle cx="198" cy="74" r="2.8" fill="#0F1B2D"/>` : ''}
+            <!-- Dropoff Beacon -->
+            <circle cx="332" cy="68" r="15" fill="rgba(255,176,32,0.28)"/>
+            <circle cx="332" cy="68" r="8" fill="#FFB020"/><circle cx="332" cy="68" r="3.2" fill="#0F1B2D"/>
+          </svg>
+          <div class="map-telemetry">
+            <b>${m.miles} mi</b><span>· ~${m.mins} min · Fixed Fare</span>
+          </div>
+          <div class="map-tag start">${state.pickup || 'Set Pickup'}</div>
+          <div class="map-tag end">${state.dropoff || 'Set Destination'}</div>
+        </div>
+      `;
+    }
+
+    function render() {
+      updateTripsBadge();
+      renderTopBar();
+      const vp = document.getElementById('viewport');
+      const sticky = document.getElementById('sticky-slot');
+      const v = fleet[state.vehicleIdx];
+      const m = calcMetrics(v);
+
+      if (state.tab === 'home') {
+        vp.innerHTML = `
+          ${mapHeroHtml(m)}
+          <div class="sheet">
+            <div class="sheet-handle"></div>
+
+            <div class="gate-strip">
+              ${gates.map((g, i) => `
+                <div class="gate-pill ${state.gateIdx===i?'active':''}" onclick="state.gateIdx=${i};render()">
+                  <span class="g-code">${g.code}</span><span>${g.title}</span>
+                </div>`).join('')}
+            </div>
+
+            <div class="route-card">
+              <div class="timeline-wrap">
+                <div class="tl-rail">
+                  <div class="tl-dot-start"></div>
+                  <div class="tl-line ${state.showStop?'tall':''}"></div>
+                  <div class="tl-dot-end"></div>
+                </div>
+                <div class="tl-inputs">
+                  <div class="tl-field">
+                    <label>PICKUP</label>
+                    <input value="${state.pickup.replace(/"/g,'&quot;')}" oninput="state.pickup=this.value;updateLivePrices()" placeholder="Enter pickup postcode or address"/>
+                  </div>
+                  <div class="tl-divider"></div>
+                  ${state.showStop ? `
+                    <div class="tl-field">
+                      <label>VIA STOP</label>
+                      <input value="${state.extraStop.replace(/"/g,'&quot;')}" oninput="state.extraStop=this.value;updateLivePrices()" placeholder="Optional stop (e.g. Central Station)"/>
+                    </div>
+                    <div class="tl-divider"></div>
+                  ` : ''}
+                  <div class="tl-field">
+                    <label>DROP-OFF</label>
+                    <input value="${state.dropoff.replace(/"/g,'&quot;')}" oninput="state.dropoff=this.value;updateLivePrices()" placeholder="Where to? (Airport, Hotel, City)"/>
+                  </div>
+                </div>
+                <div class="tl-actions">
+                  <button class="circle-btn" onclick="swapRoute()" title="Swap Pickup & Drop-off">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+                  </button>
+                  <button class="circle-btn ${state.showStop?'active':''}" onclick="state.showStop=!state.showStop;if(!state.showStop)state.extraStop='';render()" title="Add Extra Stop">
+                    ${state.showStop ? '×' : '+'}
+                  </button>
+                </div>
+              </div>
+
+              <div class="hub-strip">
+                ${hubs.map(h => `
+                  <div class="hub-chip" onclick="state.dropoff='${h}';render()">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#167C74" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    <span>${h}</span>
+                  </div>`).join('')}
+              </div>
+
+              ${state.isScheduled ? `
+                <div class="sched-drawer">
+                  <div class="std-input-group">
+                    <label>Pickup Date</label>
+                    <input type="date" class="std-input" value="${state.date}" onchange="state.date=this.value;renderTopBar()"/>
+                  </div>
+                  <div class="std-input-group">
+                    <label>Pickup Time</label>
+                    <input type="time" class="std-input" value="${state.time}" onchange="state.time=this.value;renderTopBar()"/>
+                  </div>
+                </div>` : ''}
+            </div>
+
+            <div class="sec-head">
+              <span class="sec-label">Select Vehicle Class</span>
+              <span class="sec-link" onclick="navigate('fleet')">Compare Specs →</span>
+            </div>
+
+            <div class="v-list">
+              ${fleet.map((car, i) => {
+                const cm = calcMetrics(car);
+                return `
+                  <div class="v-card ${state.vehicleIdx===i?'selected':''}" onclick="selectVehicle(${i})">
+                    <div class="v-thumb">${carSvg(car.id, 66, 36)}</div>
+                    <div class="v-info">
+                      <div class="v-title-row">
+                        <span class="v-name">${car.name}</span>
+                        <span class="eta-badge ${car.id==='executive'?'vip':''}">${car.eta} min</span>
+                      </div>
+                      <div class="v-specs">${car.maxP} seats · ${car.maxL} bags · ${car.badge}</div>
+                      <div class="v-desc">${car.short}</div>
+                    </div>
+                    <div class="v-fare-col">
+                      <div class="v-fare" id="v-price-${i}">£${cm.fare}</div>
+                      <div class="v-fixed">Fixed</div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+
+        sticky.innerHTML = `
+          <div class="sticky-bar" style="bottom:58px">
+            <div class="pay-meta">
+              <small>Pay Driver</small>
+              <strong id="sticky-price">Cash / Card · £${m.fare}</strong>
+            </div>
+            <button class="cta-primary" onclick="navigate('book')">Select ${v.name} →</button>
+          </div>
+        `;
+      } else if (state.tab === 'book') {
+        sticky.innerHTML = '';
+        vp.innerHTML = `
+          <div class="page-pad">
+            <div class="dark-ticket">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+                <div style="display:flex;align-items:center;gap:11px">
+                  <div style="background:#fff;border-radius:10px;width:68px;height:40px;display:grid;place-items:center">
+                    ${carSvg(v.id, 60, 33)}
+                  </div>
+                  <div>
+                    <div style="font-weight:800;font-size:15px">${v.name} · ${gates[state.gateIdx].short}</div>
+                    <div style="font-size:11.5px;color:#94A3B8">${m.miles} mi · ~${m.mins} min · Fixed Quote</div>
+                  </div>
+                </div>
+                <div style="text-align:right">
+                  <div style="font-size:24px;font-weight:900;color:var(--amber)">£${m.fare}</div>
+                  <div style="font-size:10px;font-weight:800;color:var(--wa)">PAY DRIVER</div>
+                </div>
+              </div>
+              <div style="height:1px;background:var(--line-ink);margin:11px 0"></div>
+              <div style="font-size:12px;line-height:1.55;color:#E2E8F0">
+                <div><b style="color:#94A3B8">FROM:</b> ${state.pickup}</div>
+                ${state.showStop && state.extraStop ? `<div><b style="color:var(--amber)">VIA:</b> ${state.extraStop}</div>` : ''}
+                <div><b style="color:#94A3B8">TO:</b> ${state.dropoff}</div>
+                <div style="font-size:11px;color:#94A3B8;margin-top:3px">${state.isScheduled ? `Scheduled: ${state.date} at ${state.time}` : `Instant 24/7 Dispatch (~${v.eta} min)`} · Free 1h cancellation</div>
+              </div>
+            </div>
+
+            <div class="surface-card" style="display:flex;flex-direction:column;gap:9px">
+              <strong style="font-size:14.5px">Passenger Details</strong>
+              <div class="std-input-group">
+                <label>Lead Passenger Full Name *</label>
+                <input class="std-input" value="${state.name}" oninput="state.name=this.value" placeholder="e.g. Jane Smith"/>
+              </div>
+              <div class="std-input-group">
+                <label>UK Mobile Number *</label>
+                <input class="std-input" value="${state.phone}" oninput="state.phone=this.value" placeholder="e.g. 07360 408682"/>
+              </div>
+              <div class="std-input-group">
+                <label>Email Address (for confirmation) *</label>
+                <input class="std-input" value="${state.email}" oninput="state.email=this.value" placeholder="e.g. jane@example.com"/>
+              </div>
+            </div>
+
+            <div class="surface-card" style="display:flex;flex-direction:column;gap:8px">
+              <strong style="font-size:14.5px">Capacity, Luggage &amp; Extras</strong>
+              <div class="counter-row">
+                <div><div style="font-size:13px;font-weight:700">Passengers</div><div style="font-size:11px;color:var(--muted)">Max ${v.maxP} seats in ${v.name}</div></div>
+                <div class="counter-pill">
+                  <button class="cnt-btn" onclick="if(state.pax>1){state.pax--;render()}">−</button>
+                  <strong style="font-size:13.5px">${state.pax}</strong>
+                  <button class="cnt-btn plus" onclick="if(state.pax<${v.maxP}){state.pax++;render()}">+</button>
+                </div>
+              </div>
+              <div class="counter-row">
+                <div><div style="font-size:13px;font-weight:700">Large Suitcases (23kg)</div><div style="font-size:11px;color:var(--muted)">Up to ${v.maxL} large bags</div></div>
+                <div class="counter-pill">
+                  <button class="cnt-btn" onclick="if(state.largeBags>0){state.largeBags--;render()}">−</button>
+                  <strong style="font-size:13.5px">${state.largeBags}</strong>
+                  <button class="cnt-btn plus" onclick="if(state.largeBags<${v.maxL}){state.largeBags++;render()}">+</button>
+                </div>
+              </div>
+              <div class="counter-row">
+                <div><div style="font-size:13px;font-weight:700">Cabin Bags (7kg)</div><div style="font-size:11px;color:var(--muted)">Hand luggage (up to ${v.maxC})</div></div>
+                <div class="counter-pill">
+                  <button class="cnt-btn" onclick="if(state.cabinBags>0){state.cabinBags--;render()}">−</button>
+                  <strong style="font-size:13.5px">${state.cabinBags}</strong>
+                  <button class="cnt-btn plus" onclick="if(state.cabinBags<${v.maxC}){state.cabinBags++;render()}">+</button>
+                </div>
+              </div>
+
+              <div class="std-input-group" style="margin-top:4px">
+                <label>Flight Number (Free Delay Monitoring)</label>
+                <input class="std-input" value="${state.flight}" oninput="state.flight=this.value" placeholder="e.g. BA1326 / EK035"/>
+              </div>
+
+              <div class="toggle-row">
+                <div><div style="font-size:13px;font-weight:700">Terminal Meet &amp; Greet</div><div style="font-size:11px;color:var(--muted)">Chauffeur meets inside arrivals hall</div></div>
+                <div class="switch ${state.meetGreet?'on':''}" onclick="state.meetGreet=!state.meetGreet;render()"></div>
+              </div>
+
+              <div class="toggle-row">
+                <div><div style="font-size:13px;font-weight:700">Child Seat Request</div><div style="font-size:11px;color:var(--muted)">Specify child age in notes below</div></div>
+                <div class="switch ${state.childSeat?'on':''}" onclick="state.childSeat=!state.childSeat;render()"></div>
+              </div>
+
+              <div class="std-input-group">
+                <label>Chauffeur Notes (Optional)</label>
+                <input class="std-input" value="${state.notes}" oninput="state.notes=this.value" placeholder="Pickup instructions, child seat age, etc."/>
+              </div>
+            </div>
+
+            ${state.err ? `<div style="background:#FEE2E2;border:1px solid var(--danger);color:var(--danger);padding:11px;border-radius:10px;font-size:12.5px;font-weight:700">${state.err}</div>` : ''}
+
+            <button class="cta-primary amber" style="padding:15px;font-size:15px" onclick="confirmBooking()">Confirm Chauffeur · £${m.fare}</button>
+            <button class="cta-primary" style="background:#fff;color:var(--teal);border:1.5px solid var(--wa)" onclick="window.open('https://wa.me/447360408682?text='+encodeURIComponent('Hi TerminalRide! Book ${v.name} from ${state.pickup} to ${state.dropoff} (£${m.fare} est.)'),'_blank')">Book Instantly via WhatsApp 24/7</button>
+          </div>
+        `;
+      } else if (state.tab === 'fleet') {
+        sticky.innerHTML = '';
+        vp.innerHTML = `
+          <div class="page-pad">
+            <div>
+              <div style="font-size:21px;font-weight:900">Four Vehicles. Every Occasion.</div>
+              <p style="font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.45">Travel in comfort and confidence with TerminalRide’s modern, licensed UK private-hire &amp; chauffeur fleet.</p>
+            </div>
+
+            ${fleet.map((car, i) => {
+              const cm = calcMetrics(car);
+              return `
+                <div class="surface-card">
+                  <div style="background:var(--paper);border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center">
+                    <span class="eta-badge ${car.id==='executive'?'vip':''}" style="text-transform:uppercase">${car.badge}</span>
+                    ${carSvg(car.id, 132, 66)}
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+                    <div>
+                      <div style="font-size:18px;font-weight:900">${car.name}</div>
+                      <div style="font-size:12px;font-weight:700;color:var(--teal)">${car.cap}</div>
+                    </div>
+                    <div style="text-align:right">
+                      <div style="font-size:20px;font-weight:900">£${cm.fare}</div>
+                      <div style="font-size:10px;color:var(--muted)">Route est.</div>
+                    </div>
+                  </div>
+                  <p style="font-size:12.5px;color:var(--muted);margin:8px 0 10px;line-height:1.45">${car.desc}</p>
+                  <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:13px">
+                    ${car.feats.map(f => `<div style="font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:7px"><span style="color:var(--teal);font-weight:900">✓</span><span>${f}</span></div>`).join('')}
+                  </div>
+                  <button class="cta-primary" style="width:100%" onclick="selectVehicle(${i});navigate('book')">Book ${car.name} · £${cm.fare}</button>
+                </div>`;
+            }).join('')}
+
+            <div class="sec-label" style="margin-top:4px">The TerminalRide Standard</div>
+            ${usps.map(u => `
+              <div class="dark-ticket" style="display:flex;gap:12px;padding:13px">
+                <div style="color:var(--amber);font-weight:900;font-size:15px">${u[0]}</div>
+                <div>
+                  <div style="font-weight:800;font-size:13.5px">${u[1]}</div>
+                  <div style="font-size:12px;color:#94A3B8;margin-top:2px">${u[2]}</div>
+                </div>
+              </div>`).join('')}
+          </div>
+        `;
+      } else if (state.tab === 'trips') {
+        sticky.innerHTML = '';
+        const stepLabels = ['Dispatching', 'Chauffeur Assigned', 'Chauffeur En Route', 'Journey Completed'];
+        const stepShort = ['Dispatch', 'Assigned', 'En Route', 'Arrived'];
+        vp.innerHTML = `<div class="page-pad">` + (state.trips.length === 0 ? `
+          <div class="surface-card" style="text-align:center;padding:32px 20px">
+            <div style="display:flex;justify-content:center;margin-bottom:12px">${carSvg('executive', 132, 66)}</div>
+            <div style="font-size:18px;font-weight:900">No Active Journeys</div>
+            <p style="font-size:12.5px;color:var(--muted);margin:6px 0 18px;line-height:1.45">Book any of our 4 vehicle classes to track your chauffeur, UK registration plate, and live dispatch status.</p>
+            <button class="cta-primary" style="width:100%" onclick="navigate('home')">Book a Chauffeur</button>
+          </div>
+        ` : state.trips.map((t, idx) => `
+          <div class="surface-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div>
+                <div style="font-size:11.5px;font-weight:800;color:var(--muted)">${t.id} · ${t.gate}</div>
+                <div style="font-size:17px;font-weight:900;color:${t.cancelled?'var(--danger)':'var(--text)'}">${t.cancelled ? 'Booking Cancelled' : stepLabels[t.step]}</div>
+              </div>
+              <div style="font-size:21px;font-weight:900">£${t.fare}</div>
+            </div>
+
+            ${!t.cancelled ? `
+              <div class="stepper">
+                ${stepShort.map((lbl, sIdx) => `
+                  <div class="step-item ${t.step >= sIdx ? 'done' : ''}">
+                    <div class="step-bar"></div>
+                    <div class="step-lbl">${lbl}</div>
+                  </div>`).join('')}
+              </div>` : ''}
+
+            <div class="dark-ticket" style="padding:11px;display:flex;justify-content:space-between;align-items:center;margin:8px 0 11px">
+              <div style="display:flex;align-items:center;gap:10px">
+                <div style="background:#fff;border-radius:8px;width:58px;height:35px;display:grid;place-items:center">${carSvg(t.vehicle.id, 52, 29)}</div>
+                <div>
+                  <div style="font-size:13.5px;font-weight:800">${t.driver} <span style="color:var(--amber)">✓</span></div>
+                  <div style="font-size:11px;color:#94A3B8">${t.vehicle.name} · 5.0 ★ Licensed UK</div>
+                </div>
+              </div>
+              <span class="uk-plate">${t.plate}</span>
+            </div>
+
+            <div style="font-size:12px;line-height:1.55">
+              <div><b>PICKUP:</b> ${t.pickup}</div>
+              ${t.stop ? `<div style="color:var(--teal)"><b>VIA STOP:</b> ${t.stop}</div>` : ''}
+              <div><b>DROP-OFF:</b> ${t.dropoff}</div>
+              <div style="color:var(--muted);font-size:11px;margin-top:3px">${t.when} · ${t.pax} pax · ${t.largeBags} large + ${t.cabinBags} cabin bags</div>
+              ${t.flight ? `<div style="color:var(--teal);font-weight:800;font-size:11px;margin-top:2px">Flight Monitored: ${t.flight}</div>` : ''}
+            </div>
+
+            ${!t.cancelled && t.step < 3 ? `
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <button class="cta-primary" onclick="state.trips[${idx}].step++;render()">Next Live Step →</button>
+                <button onclick="state.trips[${idx}].cancelled=true;render()" style="background:#fff;border:1px solid var(--danger);color:var(--danger);padding:0 14px;border-radius:10px;font-weight:800;font-size:12px;cursor:pointer">Cancel</button>
+              </div>` : ''}
+          </div>
+        `).join('')) + `</div>`;
+      } else {
+        sticky.innerHTML = '';
+        const policies = [
+          '• Advance notice: 2 hours recommended for local trips, 24 hours for airport transfers.\n• Payment: Due upon completion of the journey (cash or major credit/debit cards).\n• Coverage: Licensed & insured private hire across the UK.',
+          '• Free cancellation up to 1 hour before scheduled pickup.\n• Cancellations within 1 hour of pickup may incur a 50% charge.\n• No-shows after a 15-minute grace period are charged full fare.',
+          '• Journey and personal details are handled with strict confidentiality.\n• No payment card details are stored.\n• Data enquiries: support@terminalride.co.uk / info@terminalride.uk'
+        ];
+        vp.innerHTML = `
+          <div class="page-pad">
+            <div class="dark-ticket">
+              <div style="color:var(--amber);font-weight:900;font-size:14.5px">24/7 Dispatch &amp; Concierge Desk</div>
+              <div style="font-size:12px;color:#94A3B8;margin:4px 0 11px;line-height:1.45">Dispatch: 24 hours, 7 days a week · Office: Mon–Fri, 9am–6pm<br>Terminal House, 12 Quayside Road, Newcastle upon Tyne, NE1 3DX</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <button class="cta-primary amber" style="padding:10px" onclick="window.open('tel:+447360408682')">Call +44 7360</button>
+                <button class="cta-primary" style="padding:10px;background:var(--wa);color:var(--ink)" onclick="window.open('https://wa.me/447360408682','_blank')">WhatsApp 24/7</button>
+              </div>
+            </div>
+
+            <div class="sec-label">Frequently Asked Questions</div>
+            ${faqs.map((f, i) => `
+              <div class="surface-card" style="padding:13px;cursor:pointer;border-color:${state.openFaq===i?'var(--teal)':'var(--line)'}" onclick="state.openFaq=state.openFaq===${i}?-1:${i};render()">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13.5px">
+                  <span>${f.q}</span>
+                  <span style="color:var(--teal)">${state.openFaq===i ? '−' : '+'}</span>
+                </div>
+                ${state.openFaq===i ? `<p style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45">${f.a}</p>` : ''}
+              </div>`).join('')}
+
+            <div class="surface-card" style="display:flex;flex-direction:column;gap:8px">
+              <strong style="font-size:14px">Send an Enquiry</strong>
+              <input class="std-input" value="${state.eqName}" oninput="state.eqName=this.value" placeholder="Full name *"/>
+              <input class="std-input" value="${state.eqEmail}" oninput="state.eqEmail=this.value" placeholder="Email address *"/>
+              <textarea class="std-input" rows="2" oninput="state.eqMsg=this.value" placeholder="How can our team help? *">${state.eqMsg}</textarea>
+              ${state.enquirySent ? `<div style="font-size:12px;font-weight:700;color:var(--teal)">${state.enquirySent}</div>` : ''}
+              <button class="cta-primary" onclick="state.enquirySent=state.eqName&&state.eqEmail.includes('@')?'Enquiry ready for support@terminalride.co.uk!':'Please enter your name and valid email.';render()">Send Message</button>
+            </div>
+
+            <div class="surface-card">
+              <strong style="font-size:14px">Terms, Cancellation &amp; Privacy</strong>
+              <div style="display:flex;gap:6px;margin:9px 0">
+                ${['Terms', 'Cancellation', 'Privacy'].map((p, i) => `
+                  <span class="hub-chip" style="${state.policyTab===i?'background:var(--ink);color:var(--amber);border-color:var(--ink)':''}" onclick="state.policyTab=${i};render()">${p}</span>
+                `).join('')}
+              </div>
+              <pre style="white-space:pre-wrap;font-size:12px;color:var(--muted);line-height:1.5">${policies[state.policyTab]}</pre>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function updateLivePrices() {
+      fleet.forEach((car, i) => {
+        const el = document.getElementById('v-price-' + i);
+        if (el) el.textContent = '£' + calcMetrics(car).fare;
+      });
+      const st = document.getElementById('sticky-price');
+      if (st) st.textContent = 'Cash / Card · £' + calcMetrics().fare;
+    }
+
+    render();
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
